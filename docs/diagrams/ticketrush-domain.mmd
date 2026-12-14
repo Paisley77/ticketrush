@@ -1,0 +1,41 @@
+
+flowchart TB
+    subgraph service["service/"]
+        RS["ReservationService"]
+    end
+
+    subgraph repository["repository/"]
+        EF["EventFinder"]
+        F["Finder〈ID, ENTITY〉"]
+    end
+
+    subgraph domain["domain/"]
+        R["Reservation"]
+        I["TicketInventory"]
+        E["Event"]
+        REQ["ReservationRequest"]
+        ST["ReservationStatus"]
+        RID["ReservationId"]
+        EID["EventId"]
+        CID["CustomerId"]
+        Q["TicketQuantity"]
+    end
+
+    subgraph utility["util/"]
+        U["GenericsExperiment"]
+    end
+
+    RS -->|"accepts"| REQ
+    RS -->|"returns"| RID
+    EF -->|"extends"| F
+    EF -.-> E
+    EF -.-> EID
+    R --> ST
+    R --> RID
+    R -.->|"constructed from"| REQ
+    I -.->|"constructed from"| E
+    I --> Q
+    E --> EID
+    REQ --> EID
+    REQ --> CID
+    REQ --> Q
