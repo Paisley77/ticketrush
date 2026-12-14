@@ -2,6 +2,8 @@ package com.ticketrush.domain;
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -71,6 +73,15 @@ class ReservationTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new Reservation(ReservationId.random(), makeRequest(), FIXED_CLOCK, FIXED_DURATION.negated()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = { 0, -1, -10, -100 })
+    void constructorRejectsInvalidDuration(long minutes) {
+        Duration duration = Duration.ofMinutes(minutes);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Reservation(ReservationId.random(), makeRequest(), FIXED_CLOCK, duration));
     }
 
     /*
