@@ -28,7 +28,7 @@ class EventCatalogQueriesTest {
     /* Helpers */
 
     private Event createRandomEvent() {
-        return new Event(EventId.random(), "Jazz", FUTURE, 10, CLOCK);
+        return new Event(new EventId(new UUID(0L, 1L)), "Jazz", FUTURE, 10, CLOCK);
     }
 
     private Event createEvent(long id, String title, Instant startsAt, int capacity) {
@@ -256,5 +256,155 @@ class EventCatalogQueriesTest {
         assertTrue(queries.findByCapacityDescending().isEmpty());
         assertTrue(queries.uniqueTitles().isEmpty());
         assertTrue(queries.groupByStartTime().isEmpty());
+    }
+
+    @Test
+    void findUpcomingWithMinCapacityReturnsExactlyMatchingEvents() {
+        Instant cutoff = NOW.plus(Duration.ofDays(10));
+        Instant early = NOW.plus(Duration.ofDays(5));
+        Instant late = NOW.plus(Duration.ofDays(20));
+        int minCapacity = 50;
+        int smallCapacity = 20;
+        int largeCapacity = 100;
+
+        // Create two events that satisfy neither requirement
+        Event e1 = createEvent(1, "Event 01", early, smallCapacity);
+        Event e2 = createEvent(2, "Event 02", cutoff, smallCapacity);
+
+        // Create one event that satisfies only start time requirement
+        Event e3 = createEvent(3, "Event 03", late, smallCapacity);
+
+        // Create one event that satisfies only capacity requirement
+        Event e4 = createEvent(4, "Event 04", early, largeCapacity);
+
+        // Create two events that satisfy both requirements
+        Event e5 = createEvent(5, "Event 05", late, minCapacity);
+        Event e6 = createEvent(6, "Event 06", late, largeCapacity);
+
+        InMemoryEventRepository repository = repositoryWith(e3, e6, e2, e5, e1, e4);
+
+        EventCatalogQueries queries = new EventCatalogQueries(repository);
+
+        List<Event> actual = queries.findUpcomingWithMinCapacity(cutoff, minCapacity);
+
+        assertEquals(List.of(e5, e6), actual);
+
+        assertUnmodifiable(actual, createRandomEvent());
+    }
+
+    @Test
+    void findUpcomingWithMinCapacitySortsByStartTime() {
+        Instant cutoff = NOW.plus(Duration.ofDays(5));
+        Instant early = NOW.plus(Duration.ofDays(10));
+        Instant late = NOW.plus(Duration.ofDays(20));
+        int minCapacity = 50;
+
+        Event e1 = createEvent(1, "Jazz", late, minCapacity);
+        Event e2 = createEvent(2, "Poker", early, minCapacity);
+
+        InMemoryEventRepository repository = repositoryWith(e1, e2);
+        EventCatalogQueries queries = new EventCatalogQueries(repository);
+
+        List<Event> actual = queries.findUpcomingWithMinCapacity(cutoff, minCapacity);
+
+        assertEquals(List.of(e2, e1), actual);
+    }
+
+    @Test
+    void findUpcomingWithMinCapacitySortsEqualStartTimeById() {
+        Instant cutoff = NOW.plus(Duration.ofDays(5));
+        Instant startTime = NOW.plus(Duration.ofDays(10));
+        int minCapacity = 50;
+
+        Event e1 = createEvent(16, "Jazz", startTime, minCapacity);
+        Event e2 = createEvent(15, "Poker", startTime, minCapacity);
+
+        InMemoryEventRepository repository = repositoryWith(e1, e2);
+        EventCatalogQueries queries = new EventCatalogQueries(repository);
+
+        List<Event> actual = queries.findUpcomingWithMinCapacity(cutoff, minCapacity);
+
+        assertEquals(List.of(e2, e1), actual);
+    }
+
+    @Test
+    void findUpcomingWithMinCapacityCutoffExclusive() {
+        Instant cutoff = NOW.plus(Duration.ofDays(5));
+        Instant startTime = NOW.plus(Duration.ofDays(10));
+        int minCapacity = 50;
+
+        Event e1 = createEvent(1, "Jazz", cutoff, minCapacity);
+        Event e2 = createEvent(2, "Poker", startTime, minCapacity);
+
+        InMemoryEventRepository repository = repositoryWith(e1, e2);
+        EventCatalogQueries queries = new EventCatalogQueries(repository);
+
+        List<Event> actual = queries.findUpcomingWithMinCapacity(cutoff, minCapacity);
+
+        assertEquals(List.of(e2), actual);
+    }
+
+    @Test
+    void findUpcomingWithMinCapacityMinCapacityInclusive() {
+        Instant cutoff = NOW.plus(Duration.ofDays(5));
+        Instant startTime = NOW.plus(Duration.ofDays(10));
+        int minCapacity = 50;
+
+        Event e1 = createEvent(1, "Jazz", startTime, minCapacity - 1);
+        Event e2 = createEvent(2, "Pop", startTime, minCapacity);
+        Event e3 = createEvent(3, "Classical", startTime, minCapacity + 10);
+
+        InMemoryEventRepository repository = repositoryWith(e1, e2, e3);
+        EventCatalogQueries queries = new EventCatalogQueries(repository);
+
+        List<Event> actual = queries.findUpcomingWithMinCapacity(cutoff, minCapacity);
+
+        assertEquals(List.of(e2, e3), actual);
+    }
+
+    @Test
+    void findUpcomingWithMinCapacityEmptyMatchesReturnsEmptyList() {
+        Instant cutoff = NOW.plus(Duration.ofDays(5));
+        Instant startTime = NOW.plus(Duration.ofDays(10));
+        int minCapacity = 50;
+
+        Event e1 = createEvent(1, "Jazz", cutoff, minCapacity);
+        Event e2 = createEvent(2, "Pop", startTime, minCapacity - 10);
+
+        InMemoryEventRepository repository = repositoryWith(e1, e2);
+        EventCatalogQueries queries = new EventCatalogQueries(repository);
+
+        List<Event> actual = queries.findUpcomingWithMinCapacity(cutoff, minCapacity);
+
+        assertTrue(actual.isEmpty());
+    }
+
+    @Test
+    void findUpcomingWithMinCapacityRejectsNullCutoff() {
+        Instant startTime = NOW.plus(Duration.ofDays(10));
+        int minCapacity = 50;
+
+        Event e1 = createEvent(1, "Jazz", startTime, minCapacity);
+
+        InMemoryEventRepository repository = repositoryWith(e1);
+        EventCatalogQueries queries = new EventCatalogQueries(repository);
+
+        assertThrows(
+                NullPointerException.class,
+                () -> queries.findUpcomingWithMinCapacity(null, minCapacity));
+    }
+
+    @Test
+    void findUpcomingWithMinCapacityRejectsInvalidMinCapacity() {
+        Instant cutoff = NOW.plus(Duration.ofDays(5));
+        EventCatalogQueries queries = new EventCatalogQueries(new InMemoryEventRepository());
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> queries.findUpcomingWithMinCapacity(cutoff, 0));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> queries.findUpcomingWithMinCapacity(cutoff, -1));
     }
 }

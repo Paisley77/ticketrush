@@ -67,4 +67,22 @@ public final class EventCatalogQueries {
         });
         return Collections.unmodifiableNavigableMap(schedule);
     }
+
+    public List<Event> findUpcomingWithMinCapacity(
+            Instant cutoff,
+            int minCapacity) {
+        // Event start time must be strictly after cutoff
+        // Event capacity must be at least minCapacity
+        Objects.requireNonNull(cutoff, "cutoff time cannot be null");
+        if (minCapacity < 1)
+            throw new IllegalArgumentException("minCapacity should be at least 1");
+        return repository.findAll()
+                .stream()
+                .filter(
+                        event -> (event.getStartsAt().isAfter(cutoff))
+                                &&
+                                (event.getCapacity() >= minCapacity))
+                .sorted(CHRONOLOGICAL)
+                .toList();
+    }
 }
