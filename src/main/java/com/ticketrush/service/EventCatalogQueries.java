@@ -2,6 +2,7 @@ package com.ticketrush.service;
 
 import com.ticketrush.repository.InMemoryEventRepository;
 import com.ticketrush.domain.Event;
+import com.ticketrush.domain.EventId;
 
 import java.util.Objects;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.Comparator;
 import java.util.Collections;
+import java.util.Optional;
 
 import java.time.Instant;
 
@@ -84,5 +86,13 @@ public final class EventCatalogQueries {
                                 (event.getCapacity() >= minCapacity))
                 .sorted(CHRONOLOGICAL)
                 .toList();
+    }
+
+    public Optional<String> findTitleById(EventId id) {
+        Objects.requireNonNull(id, "Event ID cannot be null");
+        // If findById returns Optional.empty(), map is skipped and the result remains
+        // empty
+        // If the lambda passed to map() returns null, then map returns Optional.empty()
+        return repository.findById(id).map(Event::getTitle);
     }
 }

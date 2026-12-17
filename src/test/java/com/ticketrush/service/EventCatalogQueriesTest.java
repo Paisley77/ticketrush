@@ -18,6 +18,7 @@ import java.util.NavigableMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Collection;
+import java.util.Optional;
 
 class EventCatalogQueriesTest {
     private static final String NOWSTR = "2026-01-01T00:00:00Z";
@@ -406,5 +407,28 @@ class EventCatalogQueriesTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> queries.findUpcomingWithMinCapacity(cutoff, -1));
+    }
+
+    @Test
+    void findTitleByIdReturnsTitleForExistingEventId() {
+        Event event = createEvent(1, "Jazz", FUTURE, 10);
+        EventCatalogQueries queries = new EventCatalogQueries(repositoryWith(event));
+        assertEquals(Optional.of("Jazz"), queries.findTitleById(event.getId()));
+    }
+
+    @Test
+    void findTitleByIdReturnsEmptyForUnknownEventId() {
+        Event event = createEvent(1, "Jazz", FUTURE, 10);
+        EventCatalogQueries queries = new EventCatalogQueries(repositoryWith(event));
+        UUID unknUuid = new UUID(0L, 2L);
+        assertEquals(Optional.empty(), queries.findTitleById(new EventId(unknUuid)));
+    }
+
+    @Test
+    void findTitleByIdRejectsNullEventId() {
+        EventCatalogQueries queries = new EventCatalogQueries(new InMemoryEventRepository());
+        assertThrows(
+                NullPointerException.class,
+                () -> queries.findTitleById(null));
     }
 }
