@@ -8,11 +8,12 @@ import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
-import java.util.HashSet;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.Comparator;
 import java.util.Collections;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 import java.time.Instant;
@@ -47,29 +48,60 @@ public final class EventCatalogQueries {
         return Collections.unmodifiableList(sorted);
     }
 
+    /**
+     * Extracts all distinct titles in current events and returns an unmodifiable
+     * view of the set
+     * 
+     * @return an unmodifiable set containing the distinct titles
+     */
     public Set<String> uniqueTitles() {
         // HashSet uses String.hashCode() and String.equals()
         // to eliminate duplicate titles (case-sensitive).
-        Set<String> titles = new HashSet<>();
-        for (Event event : repository.findAll()) {
-            titles.add(event.getTitle());
-        }
-        return Collections.unmodifiableSet(titles);
+
+        return repository.findAll()
+                .stream()
+                .map(Event::getTitle)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
+    /**
+     * Groups the list of repository events by start time ascending, where each
+     * group is sorted by ID.
+     * 
+     * @return an unmodifiable view of the map, where each nested list is
+     *         unmodifiable
+     */
     public NavigableMap<Instant, List<Event>> groupByStartTime() {
-        NavigableMap<Instant, List<Event>> schedule = new TreeMap<>();
-        for (Event event : repository.findAll()) {
-            schedule.computeIfAbsent(event.getStartsAt(), k -> new ArrayList<>())
-                    .add(event);
-        }
-        schedule.replaceAll((time, group) -> {
-            group.sort(BY_ID);
-            return List.copyOf(group);
-        });
+        NavigableMap<Instant, List<Event>> schedule = repository.findAll()
+                .stream()
+                .collect(
+                        Collectors.groupingBy(
+                                Event::getStartsAt,
+                                TreeMap::new,
+                                Collectors.collectingAndThen(
+                                        Collectors.toList(),
+                                        list -> {
+                                            list.sort(BY_ID);
+                                            return List.copyOf(list);
+                                        })));
         return Collections.unmodifiableNavigableMap(schedule);
     }
 
+    /**
+     * Filters events to those starting strictly after a cutoff time and whose
+     * capacity reaches a provided minimum threshold. Returning the events in
+     * chronological order.
+     * 
+     * <p>
+     * If the input list is empty, then an unmodifiable empty list is returned.
+     * 
+     * @param cutoff      the exclusive lower time bound; must not be null
+     * @param minCapacity the inclusive lower capacity bound; must be at least 1
+     * @return an unmodifiable list of filtered events sorted from earliest to
+     *         latest
+     * @throws NullPointerException     if {@code cutoff} is null
+     * @throws IllegalArgumentException if {@code capacity} < 1
+     */
     public List<Event> findUpcomingWithMinCapacity(
             Instant cutoff,
             int minCapacity) {
@@ -88,11 +120,40 @@ public final class EventCatalogQueries {
                 .toList();
     }
 
+    /**
+     * Returns the title of the event with the supplied ID
+     * 
+     * <p>
+     * If the ID corresponds to no existing event, returns Optional.empty()
+     * 
+     * @param id event ID
+     * @return corresponding event title wrapped in Optional
+     * @throws NullPointerException if {@code id} is null
+     */
     public Optional<String> findTitleById(EventId id) {
         Objects.requireNonNull(id, "Event ID cannot be null");
         // If findById returns Optional.empty(), map is skipped and the result remains
         // empty
         // If the lambda passed to map() returns null, then map returns Optional.empty()
         return repository.findById(id).map(Event::getTitle);
+    }
+
+    /**
+     * Maps each event title to the maximum capactiy among all events with that
+     * title
+     * 
+     * @return an unmodifiable map in which each event title maps to the maximum
+     *         capacity among all events with that title.
+     */
+    public Map<String, Integer> maxCapacityByTitle() {
+        return repository.findAll()
+                .stream()
+                .collect(
+                        Collectors.collectingAndThen(
+                                Collectors.toMap(
+                                        Event::getTitle,
+                                        Event::getCapacity,
+                                        Math::max),
+                                Map::copyOf));
     }
 }

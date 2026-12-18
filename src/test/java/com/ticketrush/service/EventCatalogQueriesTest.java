@@ -431,4 +431,20 @@ class EventCatalogQueriesTest {
                 NullPointerException.class,
                 () -> queries.findTitleById(null));
     }
+
+    @Test
+    void maxCapacityByTitleHandlesDuplicateTitles() {
+        Event e1 = createEvent(1, "Jazz Night", FUTURE, 100);
+        Event e2 = createEvent(2, "Rock Festival", FUTURE, 200);
+        Event e3 = createEvent(3, "Jazz Night", FUTURE, 150);
+
+        EventCatalogQueries queries = new EventCatalogQueries(repositoryWith(e1, e2, e3));
+        Map<String, Integer> actual = queries.maxCapacityByTitle();
+        assertEquals(
+                Map.of("Jazz Night", 150, "Rock Festival", 200),
+                actual);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> actual.put("New Event", 30));
+    }
 }
