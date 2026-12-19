@@ -33,6 +33,12 @@ public final class EventCatalogQueries {
         this.repository = Objects.requireNonNull(repository, "Repository cannot be null");
     }
 
+    /**
+     * Sorts repository events by start time ascending. Breaks times using Event
+     * Ids.
+     * 
+     * @return an unmodifiable view backed by the sorted list of events
+     */
     public List<Event> findChronologically() {
         // Wrap the unmodifiable List.copyOf() object returned by findAll in a new List
         // Then the new List object can be modified
@@ -42,6 +48,12 @@ public final class EventCatalogQueries {
         return Collections.unmodifiableList(sorted);
     }
 
+    /**
+     * Sorts repository events by capacity descending, breaks ties by start time and
+     * ID.
+     * 
+     * @return an unmodifiable view of the sorted events
+     */
     public List<Event> findByCapacityDescending() {
         List<Event> sorted = new ArrayList<>(repository.findAll());
         sorted.sort(CAPACITY_DESCENDING);
