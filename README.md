@@ -86,7 +86,7 @@ ticketrush/
 ## Architecture and design notes
 
 - [Week 2 ADR and learning journal](docs/adr/0002-collections-stream.md)
-- [Mermaid component diagram](docs/diagrams/ticketrush-framework-002.mmd)
+- [Mermaid component diagram](docs/diagrams/ticketrush-framework-0002.mmd)
 
 The domain and repository abstractions remain independent of Spring. The catalog reads repository data into result collections; callers should not be able to mutate query results through returned collection APIs.
 
