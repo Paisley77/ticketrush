@@ -3,7 +3,6 @@ flowchart TB
         direction TB
 
         subgraph STRATEGIES["Reservation synchronization"]
-            direction LR
             IF["TicketReservationStrategy"]
             SY["ConcurrentTicketSimulator<br/>synchronized"]
             LK["LockBasedTicketSimulator<br/>ReentrantLock"]
