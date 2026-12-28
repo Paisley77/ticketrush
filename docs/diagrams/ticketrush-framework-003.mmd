@@ -1,0 +1,58 @@
+flowchart TB
+    subgraph CON["com.ticketrush.concurrency"]
+        direction TB
+
+        subgraph STRATEGIES["Reservation synchronization"]
+            direction LR
+            IF["TicketReservationStrategy"]
+            SY["ConcurrentTicketSimulator<br/>synchronized"]
+            LK["LockBasedTicketSimulator<br/>ReentrantLock"]
+            AT["AtomicTicketSimulator<br/>AtomicInteger + CAS"]
+            SY -.->|implements| IF
+            LK -.->|implements| IF
+            AT -.->|implements| IF
+        end
+
+        subgraph EXPERIMENTS["Concurrency experiments"]
+            direction TB
+            TS["TicketRequestSimulator"]
+            CE["CounterExperiment"]
+            SC["SynchronizedCounterExperiment"]
+            VE["VisibilityExperiment"]
+            CC["ConcurrencyComparison"]
+            ER["ExecutorReservationSimulator"]
+            AD["AsyncEventDashboard"]
+        end
+
+        CC -->|compares| SY
+        CC -->|compares| LK
+        CC -->|compares| AT
+        ER -->|uses| AT
+
+        subgraph CONCEPTS["Key concepts"]
+            direction LR
+            TH["Thread<br/>Runnable, join"]
+            VL["Volatile"]
+            RC["Race Condition<br/>Atomicity"]
+            EX["ExecutorService<br/>Future + Callable"]
+            VT["Virtual Thread"]
+            CF["CompletableFuture<br/>asynchronous pipelines"]
+        end
+
+        TS -.->|demonstrates| TH
+        VE -.->|demonstrates| VL
+        CE -.->|demonstrates| RC 
+        SC -.->|demonstrates| RC
+        ER -.->|demonstrates| EX
+        ER -.->|demonstrates| VT
+        AD -.->|demonstrates| CF
+    end
+
+    classDef interface fill:#dce9fa,stroke:#5885b7,color:#18334e
+    classDef implementation fill:#dff2e9,stroke:#469778,color:#194839
+    classDef experiment fill:#f4ead9,stroke:#c29553,color:#553b19
+    classDef concept fill:#eee5f7,stroke:#9c76b7,color:#47335f
+    class IF interface
+    class SY,LK,AT implementation
+    class TS,CE,SC,VE,CC,ER,AD experiment
+    class EX,CF,TH,VL,RC,VT concept
