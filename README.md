@@ -1,18 +1,19 @@
 # TicketRush (ongoing...)
 
-**TicketRush** is a Java-based event-ticket reservation system built as a hands-on software engineering project. Its long-term goal is to support high-demand ticket releases while preserving inventory correctness, including when many customers try to reserve the last available tickets simultaneously.
+**TicketRush** is a Java-based event-ticket reservation system built as a hands-on software engineering project. Its goal is to support high-demand ticket releases while preserving inventory correctness, including when many customers try to reserve the last available tickets simultaneously.
 
 The project is currently under development. I begin with a framework-independent domain model and in-memory persistence, then add concurrency controls, a web API, durable storage, and operational tooling in later stages.
 
 ## Current scope
 
-At the end of Week 2, TicketRush is a **pure Java core library**, not yet a deployed ticket-booking application.
+At the end of Week 3, TicketRush is a **pure Java core library**, not yet a deployed ticket-booking application.
 
 - Model events, strongly typed identifiers, ticket quantities, reservation requests, and reservation lifecycle concepts.
 - Track held and available ticket inventory while enforcing single-threaded invariants.
 - Store events in an in-memory repository.
 - Query the event catalog using collections, comparators, Streams, `Optional`, and collectors.
 - Verify domain and query behavior with JUnit tests.
+- Standalone concurrency experiments simulate concurrent ticket reservation and asynchronous operations.
 
 **Not yet implemented:** a complete reservation workflow, HTTP API, database persistence, payment processing, and thread-safe booking.
 
@@ -69,6 +70,7 @@ ticketrush/
     │   ├── service/
     │   │   ├── ReservationService.java
     │   │   └── EventCatalogQueries.java
+    │   ├── concurrency/
     └── test/java/com/ticketrush/
         ├── domain/
         ├── repository/
@@ -82,6 +84,7 @@ ticketrush/
 | `domain` | Business identities, entities, requests, states, inventory rules, and validation. |
 | `repository` | Generic lookup contract and in-memory event storage. |
 | `service` | Reservation API contract and read-only catalog query operations. |
+| `concurrency` | Standalone concurrency experiments to serve as artifacts for later work
 
 ## Architecture and design notes
 
@@ -101,4 +104,5 @@ mvn clean test
 1. **Week 1:** domain modeling, identifiers, generics, reservation and inventory contracts.
 2. **Week 2:** collections, comparators, Streams, `Optional`, collectors, catalog queries.
 3. **Week 3:** threads, Java Memory Model, synchronization, concurrent ticket-drop simulation.
+4. **Week 4:** JVM internals, Heap vs stack, GC, G1/ZGC concepts, class loading, JIT, memory leaks, profiling, Java Flight Recorder, JMH
 4. **Later:** Spring Boot, REST, PostgreSQL, reservation transactions, security, messaging, testing, deployment.
