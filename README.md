@@ -51,6 +51,7 @@ ticketrush/
 │   └── diagrams/
 │   │   └── ticketrush-framework-0001.md
 │   │   └── ticketrush-framework-0002.md
+│   └── performance/gc
 └── src/
     ├── main/java/com/ticketrush/
     │   ├── domain/
